@@ -92,23 +92,8 @@ struct WatchEntityView: View {
     
     private func toggleSwitch(entityId: String) {
         print("[WatchEntityView] Toggling switch for \(entityId)")
-  //      lastCallStatus = .pending
-        HassRestClient.shared.callService(domain: "switch", service: "toggle", entityId: entityId) { result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success():
-                    print("[GarageRestManager] Successfully toggled switch \(entityId)")
-                    viewModel.lastCallStatus = .success
-                    // Optionally fetch state if needed to update UI or confirm change
-                    viewModel.fetchInitialState()
-                case .failure(let error):
-                    print("[GarageRestManager] Error toggling switch \(entityId): \(error)")
-                    viewModel.lastCallStatus = .failure
-                    viewModel.error = error
-                    viewModel.hasErrorOccurred = true
-                }
-            }
-        }
+        // Use consolidated WatchManager API instead of direct REST calls
+        viewModel.toggleSwitch(entityId: entityId)
     }
     private func toggleAlarmState() {
         let entityId = viewModel.alarmOff ? "switch.alarm_on" : "switch.alarm_off"

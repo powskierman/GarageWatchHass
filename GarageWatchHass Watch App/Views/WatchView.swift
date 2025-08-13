@@ -30,5 +30,15 @@ struct WatchView: View {
                     Label("Alarm", systemImage: "alarm")
                 }
         }
+        .navigationTitle(connectionStatus)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+    
+    private var connectionStatus: String {
+        if watchViewModel.isPhoneReachable {
+            return "📱 Connected"
+        } else {
+            return "🌐 Direct"
+        }
     }
 }

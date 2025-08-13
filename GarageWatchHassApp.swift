@@ -12,7 +12,9 @@ struct GarageWatchHassApp: App {
     @StateObject var watchViewModel = WatchManager()
     var body: some Scene {
         WindowGroup {
-            WatchView(watchViewModel: watchViewModel)
+            NavigationView {
+                WatchView(watchViewModel: watchViewModel)
+            }
         }
     }
 }
