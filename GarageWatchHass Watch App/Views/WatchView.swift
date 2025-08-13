@@ -30,6 +30,7 @@ struct WatchView: View {
                     Label("Alarm", systemImage: "alarm")
                 }
         }
+<<<<<<< Updated upstream
         .navigationTitle(connectionStatus)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -39,6 +40,18 @@ struct WatchView: View {
             return "📱 Connected"
         } else {
             return "🌐 Direct"
+=======
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: {
+                    print("[WatchView] Manual refresh requested")
+                    watchViewModel.fetchInitialState()
+                }) {
+                    Image(systemName: "arrow.clockwise")
+                        .foregroundColor(.blue)
+                }
+            }
+>>>>>>> Stashed changes
         }
     }
 }

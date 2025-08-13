@@ -26,10 +26,22 @@ struct WatchEntityView: View {
                 if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage)
                         .foregroundColor(.red)
-                        .padding()
+                        .font(.caption2)
+                        .padding(.bottom, 2)
+                        .multilineTextAlignment(.center)
                 }
+                
                 entityImage
+                    .foregroundColor(entityImageColor)
+                
                 Text(entityLabel)
+                    .font(.caption)
+                
+                // Debug info
+                Text(debugInfo)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .opacity(0.7)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -72,6 +84,28 @@ struct WatchEntityView: View {
             return isClosed ? Color.teal : Color.pink
         case .alarm:
             return viewModel.alarmOff ? Color.teal : Color.pink
+        }
+    }
+    
+    private var entityImageColor: Color {
+        switch entityType {
+        case .door(let doorType):
+            let isClosed = doorType == .left ? viewModel.leftDoorClosed : viewModel.rightDoorClosed
+            return isClosed ? Color.green : Color.orange
+        case .alarm:
+            return viewModel.alarmOff ? Color.green : Color.red
+        }
+    }
+    
+    private var debugInfo: String {
+        switch entityType {
+        case .door(let doorType):
+            let isClosed = doorType == .left ? viewModel.leftDoorClosed : viewModel.rightDoorClosed
+            let status = isClosed ? "Closed" : "Open"
+            return "\(doorType == .left ? "L" : "R"): \(status)"
+        case .alarm:
+            let status = viewModel.alarmOff ? "Off" : "On"
+            return "Alarm: \(status)"
         }
     }
     
