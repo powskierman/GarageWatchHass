@@ -25,15 +25,14 @@ struct WatchEntityView: View {
             VStack {
                 if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage)
-                        .foregroundColor(.red)
+                        .foregroundColor(.pink)
                         .font(.caption2)
                         .padding(.bottom, 2)
                         .multilineTextAlignment(.center)
                 }
                 
                 entityImage
-                    .foregroundColor(entityImageColor)
-                
+                    .foregroundColor(.white)
                 Text(entityLabel)
                     .font(.caption)
                 
@@ -81,21 +80,12 @@ struct WatchEntityView: View {
         switch entityType {
         case .door(let doorType):
             let isClosed = doorType == .left ? viewModel.leftDoorClosed : viewModel.rightDoorClosed
-            return isClosed ? Color.teal : Color.pink
+            return isClosed ? Color.teal : Color.pink  // Red for open doors, teal for closed
         case .alarm:
-            return viewModel.alarmOff ? Color.teal : Color.pink
+            return viewModel.alarmOff ? Color.teal : Color.pink  // Red for alarm on, teal for alarm off
         }
     }
     
-    private var entityImageColor: Color {
-        switch entityType {
-        case .door(let doorType):
-            let isClosed = doorType == .left ? viewModel.leftDoorClosed : viewModel.rightDoorClosed
-            return isClosed ? Color.green : Color.orange
-        case .alarm:
-            return viewModel.alarmOff ? Color.green : Color.red
-        }
-    }
     
     private var debugInfo: String {
         switch entityType {

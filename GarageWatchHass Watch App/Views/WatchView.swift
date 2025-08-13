@@ -30,17 +30,8 @@ struct WatchView: View {
                     Label("Alarm", systemImage: "alarm")
                 }
         }
-<<<<<<< Updated upstream
         .navigationTitle(connectionStatus)
         .navigationBarTitleDisplayMode(.inline)
-    }
-    
-    private var connectionStatus: String {
-        if watchViewModel.isPhoneReachable {
-            return "📱 Connected"
-        } else {
-            return "🌐 Direct"
-=======
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: {
@@ -51,7 +42,16 @@ struct WatchView: View {
                         .foregroundColor(.blue)
                 }
             }
->>>>>>> Stashed changes
+        }
+    }
+    
+    private var connectionStatus: String {
+        if watchViewModel.isPhoneReachable {
+            return "📱 Connected"
+        } else if watchViewModel.isPolling {
+            return "🌐 Polling"
+        } else {
+            return "🌐 Direct"
         }
     }
 }

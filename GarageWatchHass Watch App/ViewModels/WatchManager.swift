@@ -19,11 +19,13 @@ class WatchManager: NSObject, ObservableObject {
     @Published var errorMessage: String?
     @Published var lastCallStatus: CallStatus = .pending
     @Published var isPhoneReachable: Bool = false
+    @Published var isPolling: Bool = false
     
     private var restClient: HassRestClient?
     private var cancellables = Set<AnyCancellable>()
     private var initializationFailed = false
     private var wcSession: WCSession?
+    private var pollingTimer: Timer?
     
     static let shared = WatchManager()
     
@@ -36,6 +38,7 @@ class WatchManager: NSObject, ObservableObject {
         ]
         static let maxRetries = 3
         static let baseDelay = 1.0
+        static let pollingInterval: TimeInterval = 10.0
     }
     
     // Retry tracking
@@ -45,7 +48,8 @@ class WatchManager: NSObject, ObservableObject {
         super.init()
         self.restClient = HassRestClient.shared
         setupWatchConnectivity()
-        print("[WatchManager] Initialized with REST client and WatchConnectivity.")
+        setupPolling()
+        print("[WatchManager] Initialized with REST client, WatchConnectivity, and polling.")
 
         if restClient == nil {
             print("[WatchManager] Failed to initialize HassRestClient.")
@@ -55,7 +59,11 @@ class WatchManager: NSObject, ObservableObject {
             fetchInitialState()
         }
     }
-<<<<<<< Updated upstream
+    
+    deinit {
+        pollingTimer?.invalidate()
+        pollingTimer = nil
+    }
     
     private func setupWatchConnectivity() {
         if WCSession.isSupported() {
@@ -63,17 +71,25 @@ class WatchManager: NSObject, ObservableObject {
             wcSession?.delegate = self
             wcSession?.activate()
         }
-=======
-
-    func fetchInitialState() {
-        print("[WatchManager] Fetching initial state for all entities")
-        fetchState(for: "binary_sensor.left_door_sensor") { self.leftDoorClosed = $0 }
-        fetchState(for: "binary_sensor.right_door_sensor") { self.rightDoorClosed = $0 }
-        fetchState(for: "binary_sensor.reversed_sensor") { self.alarmOff = $0 }  // Fixed: was alarm_sensor
->>>>>>> Stashed changes
+    }
+    
+    private func setupPolling() {
+        pollingTimer = Timer.scheduledTimer(withTimeInterval: Constants.pollingInterval, repeats: true) { [weak self] _ in
+            self?.pollForStateUpdates()
+        }
+        isPolling = true
+        print("[WatchManager] Polling started with \(Constants.pollingInterval)s interval")
+    }
+    
+    private func pollForStateUpdates() {
+        // Only poll if phone is not reachable to avoid conflicts
+        if !isPhoneReachable {
+            fetchInitialState()
+        }
     }
 
     func fetchInitialState() {
+        print("[WatchManager] Fetching initial state for all entities")
         // Try WatchConnectivity first if phone is reachable
         if isPhoneReachable {
             requestStateFromPhone()
@@ -98,30 +114,38 @@ class WatchManager: NSObject, ObservableObject {
                 self?.processPhoneStateUpdate(reply)
             }
         }) { [weak self] error in
-            print("[WatchManager] Failed to request state from phone: \(error)")
+            // Handle specific WatchConnectivity errors gracefully
+            if let wcError = error as? WCError, wcError.code == .companionAppNotInstalled {
+                print("[WatchManager] Companion app not installed, using direct REST")
+            } else {
+                print("[WatchManager] Failed to request state from phone: \(error)")
+            }
             // Fall back to REST
-            self?.fetchInitialState()
+            DispatchQueue.main.async {
+                self?.fetchInitialState()
+            }
         }
     }
 
     private func fetchStateWithRetry(for entityId: String, attempt: Int = 1, update: @escaping (Bool) -> Void) {
         guard let restClient = restClient else {
-<<<<<<< Updated upstream
             handleError("RestClient is nil", for: entityId)
             return
         }
 
+        print("[WatchManager] Fetching state for: \(entityId)")
         restClient.fetchState(entityId: entityId) { [weak self] result in
             DispatchQueue.main.async {
                 switch result {
                 case .success(let entity):
-                    print("[WatchManager] Fetched state for \(entityId): \(entity.state)")
-                    update(entity.state == "off")
+                    let boolState = entity.state == "off"
+                    print("[WatchManager] ✅ Fetched \(entityId): '\(entity.state)' -> \(boolState)")
+                    update(boolState)
                     self?.retryAttempts[entityId] = 0
                     self?.clearError()
                     
                 case .failure(let error):
-                    print("[WatchManager] Error fetching state for \(entityId): \(error)")
+                    print("[WatchManager] ❌ Error fetching \(entityId): \(error)")
                     
                     if attempt < Constants.maxRetries {
                         let delay = Constants.baseDelay * Double(attempt)
@@ -133,42 +157,13 @@ class WatchManager: NSObject, ObservableObject {
                     } else {
                         self?.handleError("Failed to fetch state after \(Constants.maxRetries) attempts", for: entityId)
                     }
-=======
-            print("[WatchManager] RestClient is nil.")
-            DispatchQueue.main.async {
-                self.errorMessage = "RestClient not available"
-                self.hasErrorOccurred = true
-            }
-            return
-        }
-
-        print("[WatchManager] Fetching state for: \(entityId)")
-        restClient.fetchState(entityId: entityId) { result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success(let entity):
-                    let boolState = entity.state == "off"
-                    print("[WatchManager] ✅ Fetched \(entityId): '\(entity.state)' -> \(boolState)")
-                    update(boolState)
-                    
-                    // Clear any previous errors
-                    if self.hasErrorOccurred {
-                        self.errorMessage = nil
-                        self.hasErrorOccurred = false
-                    }
-                    
-                case .failure(let error):
-                    print("[WatchManager] ❌ Error fetching \(entityId): \(error)")
-                    self.errorMessage = "Failed to fetch \(entityId): \(error.localizedDescription)"
-                    self.hasErrorOccurred = true
->>>>>>> Stashed changes
                 }
             }
         }
     }
 
     func toggleSwitch(entityId: String) {
-<<<<<<< Updated upstream
+        print("[WatchManager] Toggling switch: \(entityId)")
         lastCallStatus = .pending
         
         // Try WatchConnectivity first if phone is reachable
@@ -191,13 +186,22 @@ class WatchManager: NSObject, ObservableObject {
             DispatchQueue.main.async {
                 if let success = reply["success"] as? Bool, success {
                     self?.lastCallStatus = .success
-                    self?.requestStateFromPhone()  // Refresh state
+                    self?.clearError()
+                    // Refresh state after successful command with longer delay
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                        self?.fetchInitialState()  // Use consistent refresh approach
+                    }
                 } else {
                     self?.handleError("Command failed on phone", for: entityId)
                 }
             }
         }) { [weak self] error in
-            print("[WatchManager] Phone command failed, trying direct: \(error)")
+            // Handle specific WatchConnectivity errors gracefully
+            if let wcError = error as? WCError, wcError.code == .companionAppNotInstalled {
+                print("[WatchManager] Companion app not installed, using direct REST")
+            } else {
+                print("[WatchManager] Phone command failed, trying direct: \(error)")
+            }
             self?.sendCommandDirectly(entityId: entityId)
         }
     }
@@ -212,49 +216,18 @@ class WatchManager: NSObject, ObservableObject {
             DispatchQueue.main.async {
                 switch result {
                 case .success():
-                    print("[WatchManager] Successfully toggled \(entityId)")
+                    print("[WatchManager] ✅ Successfully toggled \(entityId)")
                     self?.lastCallStatus = .success
                     self?.clearError()
-                    // Refresh only the affected entity state
-                    self?.refreshEntityState(entityId)
                     
-                case .failure(let error):
-                    print("[WatchManager] Error toggling \(entityId): \(error)")
-                    self?.handleError("Failed to toggle \(entityId)", for: entityId)
-=======
-        guard let restClient = restClient else {
-            print("[WatchManager] RestClient is nil.")
-            DispatchQueue.main.async {
-                self.errorMessage = "RestClient not available"
-                self.hasErrorOccurred = true
-                self.lastCallStatus = .failure
-            }
-            return
-        }
-
-        print("[WatchManager] Toggling switch: \(entityId)")
-        lastCallStatus = .pending
-        
-        restClient.callService(domain: "switch", service: "toggle", entityId: entityId) { result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success():
-                    print("[WatchManager] ✅ Successfully toggled \(entityId)")
-                    self.lastCallStatus = .success
-                    self.errorMessage = nil
-                    self.hasErrorOccurred = false
-                    
-                    // Refresh state after successful toggle
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                        self.fetchInitialState()
+                    // Refresh state after successful toggle with longer delay
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                        self?.fetchInitialState()  // Refresh all entities to ensure consistency
                     }
                     
                 case .failure(let error):
                     print("[WatchManager] ❌ Error toggling \(entityId): \(error)")
-                    self.lastCallStatus = .failure
-                    self.errorMessage = "Failed to toggle \(entityId): \(error.localizedDescription)"
-                    self.hasErrorOccurred = true
->>>>>>> Stashed changes
+                    self?.handleError("Failed to toggle \(entityId): \(error.localizedDescription)", for: entityId)
                 }
             }
         }
