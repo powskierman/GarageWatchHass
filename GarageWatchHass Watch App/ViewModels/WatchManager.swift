@@ -1,69 +1,51 @@
-//
-//  WatchManager.swift
-//  GarageWatchHass Watch App
-//
-//  Created by Michel Lapointe on 2024-02-13.
-//
-
-import SwiftUI
-import Combine
+import Foundation
 import WatchConnectivity
 import HassWatchFramework
+import Combine
 
+enum WatchCallStatus {
+    case pending
+    case success
+    case failure
+}
+
+@MainActor
 class WatchManager: NSObject, ObservableObject {
+    
+    // Published properties (same as phone app)
     @Published var leftDoorClosed: Bool = true
     @Published var rightDoorClosed: Bool = true
     @Published var alarmOff: Bool = true
+    @Published var lastCallStatus: WatchCallStatus = .pending
     @Published var error: Error?
     @Published var hasErrorOccurred: Bool = false
-    @Published var errorMessage: String?
-    @Published var lastCallStatus: CallStatus = .pending
-    @Published var isPhoneReachable: Bool = false
-    @Published var isPolling: Bool = false
+    @Published var lastUpdateTime: Date?
     
-    private var restClient: HassRestClient?
-    private var cancellables = Set<AnyCancellable>()
-    private var initializationFailed = false
+    // REST client properties (fallback when phone not available)
+    private let baseURL: URL
+    private let authToken: String
     private var wcSession: WCSession?
-    private var pollingTimer: Timer?
     
-    static let shared = WatchManager()
-    
-    // Constants - matching phone app
-    private struct Constants {
-        static let entityIds = [
-            "binary_sensor.left_door_sensor",
-            "binary_sensor.right_door_sensor",
-            "binary_sensor.reversed_sensor"  // Fixed: was alarm_sensor
-        ]
-        static let maxRetries = 3
-        static let baseDelay = 1.0
-        static let pollingInterval: TimeInterval = 10.0
-    }
-    
-    // Retry tracking
-    private var retryAttempts: [String: Int] = [:]
-
     override init() {
-        super.init()
-        self.restClient = HassRestClient.shared
-        setupWatchConnectivity()
-        setupPolling()
-        print("[WatchManager] Initialized with REST client, WatchConnectivity, and polling.")
-
-        if restClient == nil {
-            print("[WatchManager] Failed to initialize HassRestClient.")
-            self.errorMessage = "Failed to initialize HassRestClient"
-        } else {
-            print("[WatchManager] Fetching initial state.")
-            fetchInitialState()
+        // Load REST configuration from Secrets.plist (same as phone)
+        guard let secretsPath = Bundle.main.path(forResource: "Secrets", ofType: "plist"),
+              let secrets = NSDictionary(contentsOfFile: secretsPath) as? [String: Any],
+              let serverURLString = secrets["RESTURL"] as? String,
+              let authToken = secrets["authToken"] as? String,
+              let baseURL = URL(string: serverURLString) else {
+            fatalError("Invalid or missing configuration in Secrets.plist on Watch.")
         }
+        
+        self.baseURL = baseURL
+        self.authToken = authToken
+        
+        super.init()
+        
+        setupWatchConnectivity()
+        print("[WatchManager] Initialized with REST client")
     }
     
-    deinit {
-        pollingTimer?.invalidate()
-        pollingTimer = nil
-    }
+    // MARK: - Watch Connectivity Setup
     
     private func setupWatchConnectivity() {
         if WCSession.isSupported() {
@@ -73,296 +55,196 @@ class WatchManager: NSObject, ObservableObject {
         }
     }
     
-    private func setupPolling() {
-        pollingTimer = Timer.scheduledTimer(withTimeInterval: Constants.pollingInterval, repeats: true) { [weak self] _ in
-            self?.pollForStateUpdates()
-        }
-        isPolling = true
-        print("[WatchManager] Polling started with \(Constants.pollingInterval)s interval")
+    private var isCompanionAppReachable: Bool {
+        guard let session = wcSession else { return false }
+        return session.isReachable && session.activationState == .activated
     }
     
-    private func pollForStateUpdates() {
-        // Only poll if phone is not reachable to avoid conflicts
-        if !isPhoneReachable {
-            fetchInitialState()
-        }
-    }
-
+    // MARK: - Public Methods
+    
     func fetchInitialState() {
         print("[WatchManager] Fetching initial state for all entities")
-        // Try WatchConnectivity first if phone is reachable
-        if isPhoneReachable {
-            requestStateFromPhone()
-        } else {
-            // Fall back to direct REST calls
-            fetchStateWithRetry(for: "binary_sensor.left_door_sensor") { self.leftDoorClosed = $0 }
-            fetchStateWithRetry(for: "binary_sensor.right_door_sensor") { self.rightDoorClosed = $0 }
-            fetchStateWithRetry(for: "binary_sensor.reversed_sensor") { self.alarmOff = $0 }  // Fixed entity ID
+        lastCallStatus = .pending
+        
+        // Always use direct REST for now since WatchConnectivity isn't working reliably
+        Task {
+            await fetchStateDirectly()
         }
     }
     
-    private func requestStateFromPhone() {
-        guard let session = wcSession, session.isReachable else {
-            print("[WatchManager] Phone not reachable, falling back to REST")
-            fetchInitialState()
-            return
-        }
-        
-        let message = ["action": "requestState"]
-        session.sendMessage(message, replyHandler: { [weak self] reply in
-            DispatchQueue.main.async {
-                self?.processPhoneStateUpdate(reply)
-            }
-        }) { [weak self] error in
-            // Handle specific WatchConnectivity errors gracefully
-            if let wcError = error as? WCError, wcError.code == .companionAppNotInstalled {
-                print("[WatchManager] Companion app not installed, using direct REST")
-            } else {
-                print("[WatchManager] Failed to request state from phone: \(error)")
-            }
-            // Fall back to REST
-            DispatchQueue.main.async {
-                self?.fetchInitialState()
-            }
-        }
+    func toggleGarageDoor(_ door: Door) {
+        let entityId = door == .left ? "switch.left_garage_door" : "switch.right_garage_door"
+        executeAction(entityId: entityId, actionType: "switch")
     }
-
-    private func fetchStateWithRetry(for entityId: String, attempt: Int = 1, update: @escaping (Bool) -> Void) {
-        guard let restClient = restClient else {
-            handleError("RestClient is nil", for: entityId)
-            return
-        }
-
-        print("[WatchManager] Fetching state for: \(entityId)")
-        restClient.fetchState(entityId: entityId) { [weak self] result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success(let entity):
-                    let boolState = entity.state == "off"
-                    print("[WatchManager] ✅ Fetched \(entityId): '\(entity.state)' -> \(boolState)")
-                    update(boolState)
-                    self?.retryAttempts[entityId] = 0
-                    self?.clearError()
-                    
-                case .failure(let error):
-                    print("[WatchManager] ❌ Error fetching \(entityId): \(error)")
-                    
-                    if attempt < Constants.maxRetries {
-                        let delay = Constants.baseDelay * Double(attempt)
-                        print("[WatchManager] Retrying \(entityId) in \(delay)s (\(attempt)/\(Constants.maxRetries))")
-                        
-                        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                            self?.fetchStateWithRetry(for: entityId, attempt: attempt + 1, update: update)
-                        }
-                    } else {
-                        self?.handleError("Failed to fetch state after \(Constants.maxRetries) attempts", for: entityId)
-                    }
-                }
-            }
-        }
+    
+    func toggleAlarm() {
+        let entityId = alarmOff ? "switch.alarm_on" : "switch.alarm_off"
+        executeAction(entityId: entityId, actionType: "switch")
     }
-
+    
     func toggleSwitch(entityId: String) {
-        print("[WatchManager] Toggling switch: \(entityId)")
+        executeAction(entityId: entityId, actionType: "switch")
+    }
+    
+    // MARK: - Action Execution
+    
+    private func executeAction(entityId: String, actionType: String) {
+        print("[WatchManager] Executing \(actionType) action: \(entityId)")
         lastCallStatus = .pending
         
-        // Try WatchConnectivity first if phone is reachable
-        if isPhoneReachable {
-            sendCommandViaPhone(entityId: entityId)
-        } else {
-            // Fall back to direct REST call
-            sendCommandDirectly(entityId: entityId)
+        Task {
+            do {
+                // Execute the action - always use switch toggle for both doors and alarm
+                try await toggleSwitchDirectly(entityId: entityId)
+                
+                // Wait a moment for the action to complete
+                try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+                
+                // Refresh state to get updated values
+                await fetchStateDirectly()
+                
+            } catch {
+                await MainActor.run {
+                    self.lastCallStatus = .failure
+                    self.error = error
+                    self.hasErrorOccurred = true
+                    print("[WatchManager] Error executing action: \(error)")
+                }
+            }
         }
     }
     
-    private func sendCommandViaPhone(entityId: String) {
-        guard let session = wcSession, session.isReachable else {
-            sendCommandDirectly(entityId: entityId)
-            return
+    // MARK: - Direct REST API Calls (same pattern as phone app)
+    
+    private func fetchStateDirectly() async {
+        print("[WatchManager] Using direct REST API calls")
+        
+        let sensors = [
+            "binary_sensor.left_door_sensor",
+            "binary_sensor.right_door_sensor",
+            "binary_sensor.reversed_sensor"
+        ]
+        
+        await MainActor.run {
+            self.lastCallStatus = .pending
         }
         
-        let message = ["action": "toggleSwitch", "entityId": entityId]
-        session.sendMessage(message, replyHandler: { [weak self] reply in
-            DispatchQueue.main.async {
-                if let success = reply["success"] as? Bool, success {
-                    self?.lastCallStatus = .success
-                    self?.clearError()
-                    // Refresh state after successful command with longer delay
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                        self?.fetchInitialState()  // Use consistent refresh approach
+        do {
+            // Fetch all states concurrently (same as phone app)
+            try await withThrowingTaskGroup(of: HAEntity.self) { group in
+                for entityId in sensors {
+                    group.addTask {
+                        try await self.fetchSingleStateWithRetry(entityId: entityId)
                     }
-                } else {
-                    self?.handleError("Command failed on phone", for: entityId)
+                }
+                
+                for try await entity in group {
+                    await MainActor.run {
+                        self.processState(entity)
+                    }
                 }
             }
-        }) { [weak self] error in
-            // Handle specific WatchConnectivity errors gracefully
-            if let wcError = error as? WCError, wcError.code == .companionAppNotInstalled {
-                print("[WatchManager] Companion app not installed, using direct REST")
+            
+            await MainActor.run {
+                self.lastCallStatus = .success
+                self.error = nil
+                self.hasErrorOccurred = false
+                self.lastUpdateTime = Date()
+                print("[WatchManager] Successfully fetched all states")
+            }
+            
+        } catch {
+            await MainActor.run {
+                self.lastCallStatus = .failure
+                self.error = error
+                self.hasErrorOccurred = true
+                print("[WatchManager] Error fetching states: \(error)")
+            }
+        }
+    }
+    
+    private func fetchSingleStateWithRetry(entityId: String, attempt: Int = 1) async throws -> HAEntity {
+        let maxRetries = 3
+        
+        do {
+            return try await withCheckedThrowingContinuation { continuation in
+                HassRestClient(baseURL: baseURL, authToken: authToken).fetchState(entityId: entityId) { result in
+                    continuation.resume(with: result)
+                }
+            }
+        } catch {
+            if attempt < maxRetries {
+                let delay = Double(attempt) * 1.0 // 1s, 2s, 3s delays
+                print("[WatchManager] Retry \(attempt)/\(maxRetries) for \(entityId) in \(delay)s")
+                try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                return try await fetchSingleStateWithRetry(entityId: entityId, attempt: attempt + 1)
             } else {
-                print("[WatchManager] Phone command failed, trying direct: \(error)")
-            }
-            self?.sendCommandDirectly(entityId: entityId)
-        }
-    }
-    
-    private func sendCommandDirectly(entityId: String) {
-        guard let restClient = restClient else {
-            handleError("RestClient is nil", for: entityId)
-            return
-        }
-        
-        restClient.callService(domain: "switch", service: "toggle", entityId: entityId) { [weak self] result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success():
-                    print("[WatchManager] ✅ Successfully toggled \(entityId)")
-                    self?.lastCallStatus = .success
-                    self?.clearError()
-                    
-                    // Refresh state after successful toggle with longer delay
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                        self?.fetchInitialState()  // Refresh all entities to ensure consistency
-                    }
-                    
-                case .failure(let error):
-                    print("[WatchManager] ❌ Error toggling \(entityId): \(error)")
-                    self?.handleError("Failed to toggle \(entityId): \(error.localizedDescription)", for: entityId)
-                }
-            }
-        }
-    }
-
-    func handleScriptAction(entityId: String) {
-        print("[WatchManager] Handling script action for \(entityId)")
-        lastCallStatus = .pending
-        
-        // Try WatchConnectivity first
-        if isPhoneReachable {
-            sendScriptViaPhone(entityId: entityId)
-        } else {
-            executeScriptDirectly(entityId: entityId)
-        }
-    }
-    
-    private func sendScriptViaPhone(entityId: String) {
-        guard let session = wcSession, session.isReachable else {
-            executeScriptDirectly(entityId: entityId)
-            return
-        }
-        
-        let message = ["action": "executeScript", "entityId": entityId]
-        session.sendMessage(message, replyHandler: { [weak self] reply in
-            DispatchQueue.main.async {
-                if let success = reply["success"] as? Bool, success {
-                    self?.lastCallStatus = .success
-                } else {
-                    self?.handleError("Script execution failed on phone", for: entityId)
-                }
-            }
-        }) { [weak self] error in
-            print("[WatchManager] Phone script failed, trying direct: \(error)")
-            self?.executeScriptDirectly(entityId: entityId)
-        }
-    }
-    
-    private func executeScriptDirectly(entityId: String) {
-        restClient?.callScript(entityId: entityId) { [weak self] result in
-            DispatchQueue.main.async {
-                switch result {
-                case .success():
-                    print("[WatchManager] Script executed successfully")
-                    self?.lastCallStatus = .success
-                    self?.clearError()
-                case .failure(let error):
-                    print("[WatchManager] Error executing script \(entityId): \(error)")
-                    self?.handleError("Failed to execute script", for: entityId)
-                }
+                throw error
             }
         }
     }
     
-    // MARK: - Helper Methods
     
-    private func refreshEntityState(_ entityId: String) {
-        let update: (Bool) -> Void
+    private func toggleSwitchDirectly(entityId: String) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            HassRestClient(baseURL: baseURL, authToken: authToken).callService(domain: "switch", service: "toggle", entityId: entityId) { result in
+                continuation.resume(with: result)
+            }
+        }
+    }
+    
+    // MARK: - State Processing (same as phone app)
+    
+    private func processState(_ entity: HAEntity) {
+        print("[WatchManager] Processing state for entity: \(entity.entityId) = \(entity.state)")
         
-        switch entityId {
-        case "switch.left_garage_door":
-            update = { self.leftDoorClosed = $0 }
-            fetchStateWithRetry(for: "binary_sensor.left_door_sensor", update: update)
-        case "switch.right_garage_door":
-            update = { self.rightDoorClosed = $0 }
-            fetchStateWithRetry(for: "binary_sensor.right_door_sensor", update: update)
-        case let id where id.contains("alarm"):
-            update = { self.alarmOff = $0 }
-            fetchStateWithRetry(for: "binary_sensor.reversed_sensor", update: update)
+        switch entity.entityId {
+        case "binary_sensor.left_door_sensor":
+            leftDoorClosed = entity.state == "off"
+        case "binary_sensor.right_door_sensor":
+            rightDoorClosed = entity.state == "off"
+        case "binary_sensor.reversed_sensor":
+            alarmOff = entity.state == "off"
         default:
-            break
+            print("[WatchManager] Unknown entity: \(entity.entityId)")
         }
     }
     
-    private func handleError(_ message: String, for entityId: String? = nil) {
-        lastCallStatus = .failure
-        errorMessage = message
-        hasErrorOccurred = true
-        
-        if let entityId = entityId {
-            retryAttempts[entityId] = (retryAttempts[entityId] ?? 0) + 1
-        }
+    // MARK: - Convenience Methods
+    
+    var isLoading: Bool {
+        lastCallStatus == .pending
     }
     
-    private func clearError() {
-        errorMessage = nil
-        hasErrorOccurred = false
-    }
-    
-    private func processPhoneStateUpdate(_ data: [String: Any]) {
-        if let leftClosed = data["leftDoorClosed"] as? Bool {
-            leftDoorClosed = leftClosed
+    var connectionStatusMessage: String {
+        switch lastCallStatus {
+        case .pending:
+            return "Loading..."
+        case .success:
+            if let lastUpdate = lastUpdateTime {
+                let formatter = DateFormatter()
+                formatter.timeStyle = .short
+                return "Updated \(formatter.string(from: lastUpdate))"
+            }
+            return "Connected"
+        case .failure:
+            return "Error"
         }
-        if let rightClosed = data["rightDoorClosed"] as? Bool {
-            rightDoorClosed = rightClosed
-        }
-        if let alarmState = data["alarmOff"] as? Bool {
-            alarmOff = alarmState
-        }
-        clearError()
     }
 }
 
 // MARK: - WCSessionDelegate
-
 extension WatchManager: WCSessionDelegate {
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        DispatchQueue.main.async {
-            if let error = error {
-                print("[WatchManager] WCSession activation failed: \(error)")
-                self.isPhoneReachable = false
-            } else {
-                print("[WatchManager] WCSession activated with state: \(activationState.rawValue)")
-                self.isPhoneReachable = session.isReachable
-            }
+    
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        print("[WatchManager] WCSession activation: \(activationState.rawValue)")
+        if let error = error {
+            print("[WatchManager] WCSession activation error: \(error)")
         }
     }
     
-    func sessionReachabilityDidChange(_ session: WCSession) {
-        DispatchQueue.main.async {
-            self.isPhoneReachable = session.isReachable
-            print("[WatchManager] Phone reachability changed: \(session.isReachable)")
-        }
-    }
-    
-    func session(_ session: WCSession, didReceiveMessage message: [String : Any]) {
-        DispatchQueue.main.async {
-            if let action = message["action"] as? String {
-                switch action {
-                case "stateUpdate":
-                    self.processPhoneStateUpdate(message)
-                default:
-                    print("[WatchManager] Unknown message action: \(action)")
-                }
-            }
-        }
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String : Any]) {
+        // Handle messages from iPhone if connectivity improves
+        print("[WatchManager] Received message from iPhone: \(message)")
     }
 }

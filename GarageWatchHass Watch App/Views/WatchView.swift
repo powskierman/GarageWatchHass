@@ -1,57 +1,34 @@
-//
-//  WatchView.swift
-//  GarageWatchHass Watch App
-//
-//  Created by Michel Lapointe on 2024-01-23.
-//
-
 import SwiftUI
 
 struct WatchView: View {
-    @ObservedObject var watchViewModel: WatchManager
-
+    @StateObject private var watchManager = WatchManager()
+    
     var body: some View {
         TabView {
             // Left Door Tab
-            WatchEntityView(viewModel: watchViewModel, entityType: .door(.left))
+            WatchEntityView(viewModel: watchManager, entityType: .door(.left))
                 .tabItem {
-                    Label("Left Door", systemImage: "garage")
+                    Label("Left", systemImage: "garage")
                 }
-
-            // Right Door Tab
-            WatchEntityView(viewModel: watchViewModel, entityType: .door(.right))
+            
+            // Right Door Tab  
+            WatchEntityView(viewModel: watchManager, entityType: .door(.right))
                 .tabItem {
-                    Label("Right Door", systemImage: "garage")
+                    Label("Right", systemImage: "garage")
                 }
-
+            
             // Alarm Tab
-            WatchEntityView(viewModel: watchViewModel, entityType: .alarm)
+            WatchEntityView(viewModel: watchManager, entityType: .alarm)
                 .tabItem {
-                    Label("Alarm", systemImage: "alarm")
+                    Label("Alarm", systemImage: "shield")
                 }
         }
-        .navigationTitle(connectionStatus)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(action: {
-                    print("[WatchView] Manual refresh requested")
-                    watchViewModel.fetchInitialState()
-                }) {
-                    Image(systemName: "arrow.clockwise")
-                        .foregroundColor(.blue)
-                }
-            }
+        .onAppear {
+            watchManager.fetchInitialState()
         }
     }
-    
-    private var connectionStatus: String {
-        if watchViewModel.isPhoneReachable {
-            return "📱 Connected"
-        } else if watchViewModel.isPolling {
-            return "🌐 Polling"
-        } else {
-            return "🌐 Direct"
-        }
-    }
+}
+
+#Preview {
+    WatchView()
 }

@@ -7,18 +7,34 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		D0116BF32B85610300E83300 /* HassFramework.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D03610252B606B52001CFE29 /* HassFramework.xcframework */; };
 		D01918AE2B619FE2005DC13A /* Secrets.plist in Resources */ = {isa = PBXBuildFile; fileRef = D01918AD2B619FE2005DC13A /* Secrets.plist */; };
 		D03610192B606A75001CFE29 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D03610182B606A75001CFE29 /* Assets.xcassets */; };
 		D036101C2B606A75001CFE29 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D036101B2B606A75001CFE29 /* Preview Assets.xcassets */; };
-		D03610262B606B52001CFE29 /* HassFramework.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D03610252B606B52001CFE29 /* HassFramework.xcframework */; };
-		D03610272B606B52001CFE29 /* HassFramework.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D03610252B606B52001CFE29 /* HassFramework.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		D03610422B609574001CFE29 /* WatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03610412B609574001CFE29 /* WatchView.swift */; };
 		D03610472B609662001CFE29 /* WatchEntityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03610462B609662001CFE29 /* WatchEntityView.swift */; };
 		D060C0F12B9D3F2C0054883A /* enums.swift in Sources */ = {isa = PBXBuildFile; fileRef = D060C0F02B9D3F2C0054883A /* enums.swift */; };
 		D060C0F32B9D3F4E0054883A /* WatchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D060C0F22B9D3F4E0054883A /* WatchManager.swift */; };
+		D08C71952E4E5430002699D6 /* HassFramework.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D08C71942E4E5430002699D6 /* HassFramework.xcframework */; };
+		D08C71962E4E5430002699D6 /* HassFramework.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D08C71942E4E5430002699D6 /* HassFramework.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		D0B9AD4B2BA39A1500197F06 /* GarageWatchHassApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B9AD4A2BA39A1500197F06 /* GarageWatchHassApp.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D0E7CC372E4E386300B9D397 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D0E7CC292E4E386200B9D397 /* HassFramework.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = D00BF6112AC9F85C00B7C307;
+			remoteInfo = HassFramework;
+		};
+		D0E7CC392E4E386300B9D397 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D0E7CC292E4E386200B9D397 /* HassFramework.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = D036102E2B607066001CFE29;
+			remoteInfo = HassWatchFramework;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		D03610282B606B52001CFE29 /* Embed Frameworks */ = {
@@ -27,7 +43,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				D03610272B606B52001CFE29 /* HassFramework.xcframework in Embed Frameworks */,
+				D08C71962E4E5430002699D6 /* HassFramework.xcframework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -39,12 +55,35 @@
 		D03610112B606A73001CFE29 /* _Garage.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = _Garage.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D03610182B606A75001CFE29 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D036101B2B606A75001CFE29 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		D03610252B606B52001CFE29 /* HassFramework.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = HassFramework.xcframework; path = ../Frameworks/HassFramework/HassFramework.xcframework; sourceTree = "<group>"; };
 		D03610412B609574001CFE29 /* WatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchView.swift; sourceTree = "<group>"; };
 		D03610462B609662001CFE29 /* WatchEntityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEntityView.swift; sourceTree = "<group>"; };
 		D060C0F02B9D3F2C0054883A /* enums.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = enums.swift; path = Models/enums.swift; sourceTree = "<group>"; };
 		D060C0F22B9D3F4E0054883A /* WatchManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = WatchManager.swift; path = ViewModels/WatchManager.swift; sourceTree = "<group>"; };
+		D08C71902E4E53C7002699D6 /* HassFramework.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = HassFramework.xcframework; sourceTree = "<group>"; };
+		D08C71942E4E5430002699D6 /* HassFramework.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = HassFramework.xcframework; path = ../Frameworks/HassFramework/build/XCFramework/HassFramework.xcframework; sourceTree = "<group>"; };
 		D0B9AD4A2BA39A1500197F06 /* GarageWatchHassApp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GarageWatchHassApp.swift; sourceTree = "<group>"; };
+		D0E7CC162E4E386200B9D397 /* HassFramework.docx */ = {isa = PBXFileReference; lastKnownFileType = file; path = HassFramework.docx; sourceTree = "<group>"; };
+		D0E7CC172E4E386200B9D397 /* HassFramework Suggested Improvements.docx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HassFramework Suggested Improvements.docx"; sourceTree = "<group>"; };
+		D0E7CC182E4E386200B9D397 /* HassRestClient How To */ = {isa = PBXFileReference; lastKnownFileType = text; path = "HassRestClient How To"; sourceTree = "<group>"; };
+		D0E7CC1B2E4E386200B9D397 /* HassFramework.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HassFramework.h; sourceTree = "<group>"; };
+		D0E7CC1C2E4E386200B9D397 /* HassFramework.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = HassFramework.docc; sourceTree = "<group>"; };
+		D0E7CC1F2E4E386200B9D397 /* HassWatchFramework.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HassWatchFramework.h; sourceTree = "<group>"; };
+		D0E7CC202E4E386200B9D397 /* HassWatchFramework.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = HassWatchFramework.docc; sourceTree = "<group>"; };
+		D0E7CC232E4E386200B9D397 /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
+		D0E7CC242E4E386200B9D397 /* .gitignore 2 */ = {isa = PBXFileReference; lastKnownFileType = text; path = ".gitignore 2"; sourceTree = "<group>"; };
+		D0E7CC252E4E386200B9D397 /* ~$cumentation for HassFramework.docx */ = {isa = PBXFileReference; lastKnownFileType = file; path = "~$cumentation for HassFramework.docx"; sourceTree = "<group>"; };
+		D0E7CC262E4E386200B9D397 /* HassEnums.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HassEnums.swift; sourceTree = "<group>"; };
+		D0E7CC272E4E386200B9D397 /* HassFramework.code-workspace */ = {isa = PBXFileReference; lastKnownFileType = text; path = "HassFramework.code-workspace"; sourceTree = "<group>"; };
+		D0E7CC282E4E386200B9D397 /* HassFramework.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HassFramework.swift; sourceTree = "<group>"; };
+		D0E7CC292E4E386200B9D397 /* HassFramework.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = HassFramework.xcodeproj; sourceTree = "<group>"; };
+		D0E7CC2A2E4E386200B9D397 /* HassFramework.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = HassFramework.zip; sourceTree = "<group>"; };
+		D0E7CC2B2E4E386200B9D397 /* HassMessageTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HassMessageTypes.swift; sourceTree = "<group>"; };
+		D0E7CC2C2E4E386200B9D397 /* HassModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HassModels.swift; sourceTree = "<group>"; };
+		D0E7CC2D2E4E386200B9D397 /* HassProtocols.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HassProtocols.swift; sourceTree = "<group>"; };
+		D0E7CC2E2E4E386200B9D397 /* HassRestClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HassRestClient.swift; sourceTree = "<group>"; };
+		D0E7CC2F2E4E386200B9D397 /* HassWebSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HassWebSocket.swift; sourceTree = "<group>"; };
+		D0E7CC302E4E386200B9D397 /* Secrets.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Secrets.plist; sourceTree = "<group>"; };
+		D0E7CC312E4E386200B9D397 /* WebSocketManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSocketManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,8 +91,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D03610262B606B52001CFE29 /* HassFramework.xcframework in Frameworks */,
-				D0116BF32B85610300E83300 /* HassFramework.xcframework in Frameworks */,
+				D08C71952E4E5430002699D6 /* HassFramework.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -102,7 +140,9 @@
 		D03610242B606B52001CFE29 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				D03610252B606B52001CFE29 /* HassFramework.xcframework */,
+				D08C71942E4E5430002699D6 /* HassFramework.xcframework */,
+				D0E7CC322E4E386200B9D397 /* HassFramework */,
+				D08C71902E4E53C7002699D6 /* HassFramework.xcframework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -114,6 +154,101 @@
 				D03610462B609662001CFE29 /* WatchEntityView.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		D0E7CC152E4E386200B9D397 /* .git 2 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = ".git 2";
+			sourceTree = "<group>";
+		};
+		D0E7CC192E4E386200B9D397 /* Documentation */ = {
+			isa = PBXGroup;
+			children = (
+				D0E7CC162E4E386200B9D397 /* HassFramework.docx */,
+				D0E7CC172E4E386200B9D397 /* HassFramework Suggested Improvements.docx */,
+				D0E7CC182E4E386200B9D397 /* HassRestClient How To */,
+			);
+			path = Documentation;
+			sourceTree = "<group>";
+		};
+		D0E7CC1A2E4E386200B9D397 /* Documentation 2 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = "Documentation 2";
+			sourceTree = "<group>";
+		};
+		D0E7CC1D2E4E386200B9D397 /* HassFramework */ = {
+			isa = PBXGroup;
+			children = (
+				D0E7CC1B2E4E386200B9D397 /* HassFramework.h */,
+				D0E7CC1C2E4E386200B9D397 /* HassFramework.docc */,
+			);
+			path = HassFramework;
+			sourceTree = "<group>";
+		};
+		D0E7CC1E2E4E386200B9D397 /* HassFramework 4 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = "HassFramework 4";
+			sourceTree = "<group>";
+		};
+		D0E7CC212E4E386200B9D397 /* HassWatchFramework */ = {
+			isa = PBXGroup;
+			children = (
+				D0E7CC1F2E4E386200B9D397 /* HassWatchFramework.h */,
+				D0E7CC202E4E386200B9D397 /* HassWatchFramework.docc */,
+			);
+			path = HassWatchFramework;
+			sourceTree = "<group>";
+		};
+		D0E7CC222E4E386200B9D397 /* HassWatchFramework 2 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = "HassWatchFramework 2";
+			sourceTree = "<group>";
+		};
+		D0E7CC322E4E386200B9D397 /* HassFramework */ = {
+			isa = PBXGroup;
+			children = (
+				D0E7CC152E4E386200B9D397 /* .git 2 */,
+				D0E7CC192E4E386200B9D397 /* Documentation */,
+				D0E7CC1A2E4E386200B9D397 /* Documentation 2 */,
+				D0E7CC1D2E4E386200B9D397 /* HassFramework */,
+				D0E7CC1E2E4E386200B9D397 /* HassFramework 4 */,
+				D0E7CC212E4E386200B9D397 /* HassWatchFramework */,
+				D0E7CC222E4E386200B9D397 /* HassWatchFramework 2 */,
+				D0E7CC232E4E386200B9D397 /* .gitignore */,
+				D0E7CC242E4E386200B9D397 /* .gitignore 2 */,
+				D0E7CC252E4E386200B9D397 /* ~$cumentation for HassFramework.docx */,
+				D0E7CC262E4E386200B9D397 /* HassEnums.swift */,
+				D0E7CC272E4E386200B9D397 /* HassFramework.code-workspace */,
+				D0E7CC282E4E386200B9D397 /* HassFramework.swift */,
+				D0E7CC292E4E386200B9D397 /* HassFramework.xcodeproj */,
+				D0E7CC2A2E4E386200B9D397 /* HassFramework.zip */,
+				D0E7CC2B2E4E386200B9D397 /* HassMessageTypes.swift */,
+				D0E7CC2C2E4E386200B9D397 /* HassModels.swift */,
+				D0E7CC2D2E4E386200B9D397 /* HassProtocols.swift */,
+				D0E7CC2E2E4E386200B9D397 /* HassRestClient.swift */,
+				D0E7CC2F2E4E386200B9D397 /* HassWebSocket.swift */,
+				D0E7CC302E4E386200B9D397 /* Secrets.plist */,
+				D0E7CC312E4E386200B9D397 /* WebSocketManager.swift */,
+			);
+			name = HassFramework;
+			path = ../Frameworks/HassFramework;
+			sourceTree = "<group>";
+		};
+		D0E7CC332E4E386200B9D397 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D0E7CC382E4E386300B9D397 /* HassFramework.framework */,
+				D0E7CC3A2E4E386300B9D397 /* HassWatchFramework.framework */,
+			);
+			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -163,12 +298,35 @@
 			mainGroup = D03610082B606A73001CFE29;
 			productRefGroup = D03610122B606A73001CFE29 /* Products */;
 			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = D0E7CC332E4E386200B9D397 /* Products */;
+					ProjectRef = D0E7CC292E4E386200B9D397 /* HassFramework.xcodeproj */;
+				},
+			);
 			projectRoot = "";
 			targets = (
 				D03610102B606A73001CFE29 /* GarageWatchHass Watch App */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXReferenceProxy section */
+		D0E7CC382E4E386300B9D397 /* HassFramework.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = HassFramework.framework;
+			remoteRef = D0E7CC372E4E386300B9D397 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		D0E7CC3A2E4E386300B9D397 /* HassWatchFramework.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = HassWatchFramework.framework;
+			remoteRef = D0E7CC392E4E386300B9D397 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXReferenceProxy section */
 
 /* Begin PBXResourcesBuildPhase section */
 		D036100F2B606A73001CFE29 /* Resources */ = {

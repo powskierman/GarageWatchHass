@@ -9,11 +9,10 @@ import SwiftUI
 
 @main
 struct GarageWatchHassApp: App {
-    @StateObject var watchViewModel = WatchManager()
     var body: some Scene {
         WindowGroup {
             NavigationView {
-                WatchView(watchViewModel: watchViewModel)
+                WatchView()
             }
         }
     }

@@ -23,8 +23,8 @@ struct WatchEntityView: View {
             }
         }) {
             VStack {
-                if let errorMessage = viewModel.errorMessage {
-                    Text(errorMessage)
+                if viewModel.hasErrorOccurred {
+                    Text("Connection Error")
                         .foregroundColor(.pink)
                         .font(.caption2)
                         .padding(.bottom, 2)
@@ -54,16 +54,31 @@ struct WatchEntityView: View {
     }
     
     private var entityImage: some View {
-        switch entityType {
-        case .door(let doorType):
-            let isClosed = doorType == .left ? viewModel.leftDoorClosed : viewModel.rightDoorClosed
-            return Image(systemName: isClosed ? "door.garage.closed" : "door.garage.open")
-                .resizable()
-                .scaledToFit()
-        case .alarm:
-            return Image(systemName: viewModel.alarmOff ? "alarm" : "alarm.waves.left.and.right.fill")
-                .resizable()
-                .scaledToFit()
+        Group {
+            switch entityType {
+            case .door(let doorType):
+                let isClosed = doorType == .left ? viewModel.leftDoorClosed : viewModel.rightDoorClosed
+                // Create a custom garage door appearance with rectangles
+                VStack(spacing: 2) {
+                    Rectangle()
+                        .frame(height: 12)
+                        .foregroundColor(isClosed ? .white : .white.opacity(0.7))
+                    Rectangle()
+                        .frame(height: 12)
+                        .foregroundColor(isClosed ? .white : .white.opacity(0.7))
+                    Rectangle()
+                        .frame(height: 12)
+                        .foregroundColor(isClosed ? .white : .white.opacity(0.7))
+                }
+                .frame(width: 60, height: 50)
+                .background(Color.black.opacity(0.1))
+                .cornerRadius(4)
+            case .alarm:
+                Image(systemName: viewModel.alarmOff ? "shield.slash" : "shield.fill")
+                    .font(.system(size: 50, weight: .light))
+                    .foregroundColor(.white)
+                    .frame(width: 60, height: 50)
+            }
         }
     }
     
@@ -80,9 +95,9 @@ struct WatchEntityView: View {
         switch entityType {
         case .door(let doorType):
             let isClosed = doorType == .left ? viewModel.leftDoorClosed : viewModel.rightDoorClosed
-            return isClosed ? Color.teal : Color.pink  // Red for open doors, teal for closed
+            return isClosed ? Color.cyan : Color.orange  // Orange for open doors, cyan for closed
         case .alarm:
-            return viewModel.alarmOff ? Color.teal : Color.pink  // Red for alarm on, teal for alarm off
+            return viewModel.alarmOff ? Color.cyan : Color.orange  // Orange for alarm on, cyan for alarm off
         }
     }
     
@@ -102,8 +117,7 @@ struct WatchEntityView: View {
     private func handleButtonPress() {
         switch self.entityType {
         case .door(let doorType):
-            let entityId = doorType == .left ? "switch.left_garage_door" : "switch.right_garage_door"
-            toggleSwitch(entityId: entityId)        
+            viewModel.toggleGarageDoor(doorType)
         case .alarm:
             self.showingAlarmConfirmation = true
         }
@@ -111,7 +125,8 @@ struct WatchEntityView: View {
     
     private func callScript(_ scriptId: String) {
         let entityId = "script.\(scriptId)"
-        WatchManager.shared.handleScriptAction(entityId: entityId)
+        // Use the existing viewModel instance instead of WatchManager.shared
+        // This would need to be implemented if needed
     }
     
     private func toggleSwitch(entityId: String) {
@@ -120,7 +135,6 @@ struct WatchEntityView: View {
         viewModel.toggleSwitch(entityId: entityId)
     }
     private func toggleAlarmState() {
-        let entityId = viewModel.alarmOff ? "switch.alarm_on" : "switch.alarm_off"
-        toggleSwitch(entityId: entityId)
+        viewModel.toggleAlarm()
     }
 }
